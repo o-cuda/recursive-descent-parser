@@ -2,6 +2,8 @@ package com.parser.logicexpander.controller;
 
 import com.parser.logicexpander.model.ExpandRequest;
 import com.parser.logicexpander.model.ExpandResponse;
+import com.parser.logicexpander.model.VerifyRequest;
+import com.parser.logicexpander.model.VerifyResponse;
 import com.parser.logicexpander.service.LogicService;
 import com.parser.logicexpander.service.parser.RecursiveDescentParser;
 import io.micrometer.core.instrument.Counter;
@@ -91,6 +93,60 @@ public class LogicController {
 
         } catch (Exception e) {
             log.error("Unexpected error during expansion: {}", e.getMessage(), e);
+            errorCounter.increment();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Verify if a solution is valid for a given logical expression.
+     *
+     * @param request The request containing the expression and the solution to verify
+     * @return The response containing the verification result
+     */
+    @PostMapping("/verify")
+    @Operation(
+        summary = "Verify a logical solution",
+        description = "Verifies if the given solution expression is one of the valid solutions " +
+                     "of the main expression. Optimized for fast verification."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Verification completed successfully",
+            content = @Content(schema = @Schema(implementation = VerifyResponse.class))
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Invalid request (null/empty expression or parse error)",
+            content = @Content
+        ),
+        @ApiResponse(
+            responseCode = "500",
+            description = "Internal server error",
+            content = @Content
+        )
+    })
+    public ResponseEntity<VerifyResponse> verify(@Valid @RequestBody VerifyRequest request) {
+        log.info("Received verification request for expression: {} with solution: {}",
+                 request.getExpression(), request.getVerifySolution());
+        requestCounter.increment();
+
+        try {
+            VerifyResponse response = logicService.verifySolution(
+                    request.getExpression(),
+                    request.getVerifySolution()
+            );
+            log.info("Successfully verified solution. Result: {}", response.isValid());
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException | RecursiveDescentParser.ParseException e) {
+            log.error("Failed to verify solution: {}", e.getMessage());
+            errorCounter.increment();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+
+        } catch (Exception e) {
+            log.error("Unexpected error during verification: {}", e.getMessage(), e);
             errorCounter.increment();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }

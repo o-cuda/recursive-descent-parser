@@ -58,14 +58,22 @@ public class Tokenizer {
                 position++;
                 log.debug("Tokenized: RIGHT_PAREN");
             }
-            // Handle alphabetic characters (operators)
+            // Handle alphabetic characters - should only be operators (AND, XOR, NOT)
+            // Variables MUST be enclosed in curly braces
             else if (Character.isLetter(current)) {
                 tokens.add(tokenizeWord());
             }
-            // Handle unexpected characters
+            // Handle unexpected characters (like standalone '}' without opening '{')
+            else if (current == '}') {
+                throw new RecursiveDescentParser.ParseException(
+                        "Boolean variable must start with '{'. Found closing '}' without opening '{' at position " + position
+                );
+            }
+            // Handle other unexpected characters
             else {
-                log.warn("Unexpected character at position {}: '{}'", position, current);
-                position++;
+                throw new RecursiveDescentParser.ParseException(
+                        "Unexpected character '" + current + "' at position " + position
+                );
             }
         }
 
@@ -83,42 +91,64 @@ public class Tokenizer {
 
         StringBuilder variableName = new StringBuilder();
         while (position < input.length() && input.charAt(position) != '}') {
-            variableName.append(input.charAt(position));
+            char c = input.charAt(position);
+            // Check for invalid characters (opening brace)
+            if (c == '{') {
+                throw new RecursiveDescentParser.ParseException(
+                        "Boolean variable cannot contain '{' at position " + position
+                );
+            }
+            variableName.append(c);
             position++;
         }
 
         if (position < input.length() && input.charAt(position) == '}') {
             position++; // Skip closing brace
             String varName = variableName.toString().trim();
-            log.debug("Tokenized variable: {}", varName);
-            return Token.variable(varName);
+            if (varName.isEmpty()) {
+                throw new RecursiveDescentParser.ParseException(
+                        "Boolean variable cannot be empty at position " + start
+                );
+            }
+            String varWithBraces = "{" + varName + "}";
+            log.debug("Tokenized variable: {}", varWithBraces);
+            return Token.variable(varWithBraces);
         }
 
-        log.error("Unclosed curly brace at position {}", start);
-        return Token.invalid("{");
+        throw new RecursiveDescentParser.ParseException(
+                "Unclosed curly brace for variable starting at position " + start
+        );
     }
 
     /**
      * Tokenize a word (operator or keyword)
+     * Variables MUST be enclosed in curly braces, so any other word is an error
      */
     private Token tokenizeWord() {
         int start = position;
         StringBuilder word = new StringBuilder();
 
-        while (position < input.length() && Character.isLetter(input.charAt(position))) {
-            word.append(input.charAt(position));
-            position++;
+        // Read alphanumeric characters (letters and digits)
+        while (position < input.length()) {
+            char c = input.charAt(position);
+            if (Character.isLetterOrDigit(c) || c == '_') {
+                word.append(c);
+                position++;
+            } else {
+                break;
+            }
         }
 
-        String wordStr = word.toString().toUpperCase();
+        String wordStr = word.toString();
 
-        Token token = switch (wordStr) {
+        Token token = switch (wordStr.toUpperCase()) {
             case "AND" -> Token.and();
             case "XOR" -> Token.xor();
             case "NOT" -> Token.not();
             default -> {
-                log.warn("Unknown word at position {}: {}", start, wordStr);
-                yield Token.invalid(wordStr);
+                throw new RecursiveDescentParser.ParseException(
+                        "Boolean variable '" + wordStr + "' at position " + start + " must be enclosed in curly braces. Example: {" + wordStr + "}"
+                );
             }
         };
 

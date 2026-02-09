@@ -22,8 +22,8 @@ This application takes logical expressions like:
 And expands them into all possible valid combinations:
 
 ```
-pezzo1 and pezzo3
-pezzo1 and pezzo4
+{pezzo1} and {pezzo3}
+{pezzo1} and {pezzo4}
 ```
 
 ### What is a Recursive Descent Parser?
@@ -63,7 +63,7 @@ Position 14: Found '{' → Read variable name "pezzo2" until '}'
 End:        → Token: EOF
 ```
 
-**Result:** `[VARIABLE("pezzo1"), AND, VARIABLE("pezzo2"), EOF]`
+**Result:** `[VARIABLE("{pezzo1}"), AND, VARIABLE("{pezzo2}"), EOF]`
 
 The tokenizer scans left to right, identifying:
 - **Variables** (inside curly braces `{...}`)
@@ -144,8 +144,8 @@ parseNotExpression() → calls parsePrimaryExpression()
 
 Found a VARIABLE token! Create a solution:
 ```java
-return Solution.single("pezzo1")
-// Result: Solution containing ["pezzo1"]
+return Solution.single("{pezzo1}")
+// Result: Solution containing ["{pezzo1}"]
 ```
 
 **Step 3.6: Back in `parseAndExpression()`**
@@ -159,8 +159,8 @@ while (match(TokenType.AND)) {  // TRUE!
     // Right side returns: Solution containing ["pezzo2"]
 
     left = Solution.and(left, right);
-    // AND operation: Combine "pezzo1" with "pezzo2"
-    // Result: ["pezzo1 and pezzo2"]
+    // AND operation: Combine "{pezzo1}" with "{pezzo2}"
+    // Result: ["{pezzo1} and {pezzo2}"]
 }
 ```
 
@@ -171,10 +171,10 @@ while (match(TokenType.AND)) {  // TRUE!
 while (match(TokenType.XOR)) {  // FALSE - no more XOR
     // Skip this loop
 }
-return left;  // Return ["pezzo1 and pezzo2"]
+return left;  // Return ["{pezzo1} and {pezzo2}"]
 ```
 
-**Final Result:** `["pezzo1 and pezzo2"]`
+**Final Result:** `["{pezzo1} and {pezzo2}"]`
 
 ---
 
@@ -186,25 +186,25 @@ The `Solution` class represents sets of possible values and provides operations 
 Creates a solution with one value:
 
 ```java
-Solution.single("pezzo1")
-→ Returns: ["pezzo1"]
+Solution.single("{pezzo1}")
+→ Returns: ["{pezzo1}"]
 ```
 
 #### 4.2 AND Operation (Cartesian Product)
 Combines every solution from the left with every solution from the right:
 
 ```java
-Left:  ["pezzo1", "pezzo2"]
-Right: ["pezzo3", "pezzo4"]
+Left:  ["{pezzo1}", "{pezzo2}"]
+Right: ["{pezzo3}", "{pezzo4}"]
 
 AND Operation:
-  pezzo1 + pezzo3 → "pezzo1 and pezzo3"
-  pezzo1 + pezzo4 → "pezzo1 and pezzo4"
-  pezzo2 + pezzo3 → "pezzo2 and pezzo3"
-  pezzo2 + pezzo4 → "pezzo2 and pezzo4"
+  {pezzo1} + {pezzo3} → "{pezzo1} and {pezzo3}"
+  {pezzo1} + {pezzo4} → "{pezzo1} and {pezzo4}"
+  {pezzo2} + {pezzo3} → "{pezzo2} and {pezzo3}"
+  {pezzo2} + {pezzo4} → "{pezzo2} and {pezzo4}"
 
-Result: ["pezzo1 and pezzo3", "pezzo1 and pezzo4",
-         "pezzo2 and pezzo3", "pezzo2 and pezzo4"]
+Result: ["{pezzo1} and {pezzo3}", "{pezzo1} and {pezzo4}",
+         "{pezzo2} and {pezzo3}", "{pezzo2} and {pezzo4}"]
 ```
 
 **Think of it as:** Every possible combination!
@@ -213,16 +213,16 @@ Result: ["pezzo1 and pezzo3", "pezzo1 and pezzo4",
 Returns values that are in left OR right, but NOT in both:
 
 ```java
-Left:  ["pezzo1", "pezzo2", "pezzo3"]
-Right: ["pezzo2", "pezzo3", "pezzo4"]
+Left:  ["{pezzo1}", "{pezzo2}", "{pezzo3}"]
+Right: ["{pezzo2}", "{pezzo3}", "{pezzo4}"]
 
-Union (all):  ["pezzo1", "pezzo2", "pezzo3", "pezzo4"]
-Intersection (both): ["pezzo2", "pezzo3"]
+Union (all):  ["{pezzo1}", "{pezzo2}", "{pezzo3}", "{pezzo4}"]
+Intersection (both): ["{pezzo2}", "{pezzo3}"]
 
 XOR = Union - Intersection
-     = ["pezzo1", "pezzo4"]
+     = ["{pezzo1}", "{pezzo4}"]
 
-Result: ["pezzo1", "pezzo4"]
+Result: ["{pezzo1}", "{pezzo4}"]
 ```
 
 **Think of it as:** "Either me OR you, but not both!"
@@ -231,13 +231,13 @@ Result: ["pezzo1", "pezzo4"]
 Negates each solution by prefixing with "NOT ":
 
 ```java
-Input: ["pezzo1", "pezzo2"]
+Input: ["{pezzo1}", "{pezzo2}"]
 
 NOT Operation:
-  pezzo1 → "NOT pezzo1"
-  pezzo2 → "NOT pezzo2"
+  {pezzo1} → "NOT {pezzo1}"
+  {pezzo2} → "NOT {pezzo2}"
 
-Result: ["NOT pezzo1", "NOT pezzo2"]
+Result: ["NOT {pezzo1}", "NOT {pezzo2}"]
 ```
 
 ---
@@ -262,7 +262,7 @@ parseExpression()
           ├─ Parse left side of AND
           │   └─ parseNotExpression() → parsePrimaryExpression()
           │       └─ Found: {pezzo1}
-          │       └─ Solution: ["pezzo1"]
+          │       └─ Solution: ["{pezzo1}"]
           │
           ├─ Found AND operator
           │
@@ -274,30 +274,30 @@ parseExpression()
                           │
                           ├─ Parse left side of XOR
                           │   └─ Found: {pezzo3}
-                          │   └─ Solution: ["pezzo3"]
+                          │   └─ Solution: ["{pezzo3}"]
                           │
                           ├─ Found XOR operator
                           │
                           └─ Parse right side of XOR
                               └─ Found: {pezzo4}
-                              └─ Solution: ["pezzo4"]
+                              └─ Solution: ["{pezzo4}"]
 
                           XOR Operation:
-                            ["pezzo3"] XOR ["pezzo4"]
-                            = ["pezzo3", "pezzo4"]
+                            ["{pezzo3}"] XOR ["{pezzo4}"]
+                            = ["{pezzo3}", "{pezzo4}"]
 
                   └─ Found RIGHT_PAREN
-                  └─ Solution: ["pezzo3", "pezzo4"]
+                  └─ Solution: ["{pezzo3}", "{pezzo4}"]
 
           AND Operation:
-            ["pezzo1"] AND ["pezzo3", "pezzo4"]
-            = ["pezzo1 and pezzo3", "pezzo1 and pezzo4"]
+            ["{pezzo1}"] AND ["{pezzo3}", "{pezzo4}"]
+            = ["{pezzo1} and {pezzo3}", "{pezzo1} and {pezzo4}"]
 ```
 
 **Final Result:**
 ```
-pezzo1 and pezzo3
-pezzo1 and pezzo4
+{pezzo1} and {pezzo3}
+{pezzo1} and {pezzo4}
 ```
 
 ---
@@ -309,15 +309,15 @@ Consider: `{A} XOR {B} AND {C}`
 **Without precedence rules** (left to right):
 ```
 ({A} XOR {B}) AND {C}
-= ["A", "B"] AND ["C"]
-= ["A and C", "B and C"]
+= ["{A}", "{B}"] AND ["{C}"]
+= ["{A} and {C}", "{B} and {C}"]
 ```
 
 **With correct precedence** (AND before XOR):
 ```
 {A} XOR ({B} AND {C})
-= ["A"] XOR ["B and C"]
-= ["A", "B and C"]
+= ["{A}"] XOR ["{B} and {C}"]
+= ["{A}", "{B} and {C}"]
 ```
 
 Very different results! The grammar ensures correct evaluation order.
@@ -338,7 +338,7 @@ java -jar target/logic-expander-1.0.0.jar
 
 The server starts on `http://localhost:8080`
 
-#### Making Requests
+#### Expand Endpoint
 
 **Endpoint:** `POST http://localhost:8080/api/expand`
 
@@ -353,18 +353,59 @@ The server starts on `http://localhost:8080`
 ```json
 {
   "solutions": [
-    "pezzo1 and pezzo3",
-    "pezzo1 and pezzo4"
+    "{pezzo1} and {pezzo3}",
+    "{pezzo1} and {pezzo4}"
   ]
+}
+```
+
+#### Verify Endpoint (Optimized with AST)
+
+**Endpoint:** `POST http://localhost:8080/api/verify`
+
+The verify endpoint uses an **AST-based verification algorithm** that efficiently checks if a solution is valid without generating all possible solutions. This provides significant performance benefits for complex expressions.
+
+**Request Body:**
+```json
+{
+  "expression": "{pezzo1} AND {pezzo2} AND ({pezzo3} XOR {pezzo4})",
+  "verifySolution": "{pezzo1} AND {pezzo2} AND {pezzo3}"
+}
+```
+
+**Response (Valid Solution):**
+```json
+{
+  "isValid": true,
+  "solution": "{pezzo1} and {pezzo2} and {pezzo3}"
+}
+```
+
+**Response (Invalid Solution):**
+```json
+{
+  "isValid": false,
+  "solution": "{pezzo5}"
 }
 ```
 
 #### Using cURL
 
+**Expand:**
 ```bash
 curl -X POST http://localhost:8080/api/expand \
   -H "Content-Type: application/json" \
   -d '{"expression": "{pezzo1} AND ({pezzo3} XOR {pezzo4})"}'
+```
+
+**Verify:**
+```bash
+curl -X POST http://localhost:8080/api/verify \
+  -H "Content-Type: application/json" \
+  -d '{
+    "expression": "{pezzo1} AND {pezzo2} AND ({pezzo3} XOR {pezzo4})",
+    "verifySolution": "{pezzo1} AND {pezzo2} AND {pezzo3}"
+  }'
 ```
 
 #### Using Swagger UI
@@ -402,18 +443,25 @@ Test cases cover:
 src/main/java/com/parser/logicexpander/
 ├── LogicExpanderApplication.java    # Main Spring Boot application
 ├── controller/
-│   └── LogicController.java         # REST API endpoint
+│   └── LogicController.java         # REST API endpoints (expand & verify)
 ├── model/
-│   ├── ExpandRequest.java           # Request DTO
-│   └── ExpandResponse.java          # Response DTO
+│   ├── ExpandRequest.java           # Request DTO for expand
+│   ├── ExpandResponse.java          # Response DTO for expand
+│   ├── VerifyRequest.java           # Request DTO for verify
+│   └── VerifyResponse.java          # Response DTO for verify
 └── service/
     ├── LogicService.java            # Service layer
     └── parser/
-        ├── RecursiveDescentParser.java  # Core parser
-        ├── Tokenizer.java               # Tokenizer
+        ├── RecursiveDescentParser.java  # Core parser & AST builder
+        ├── Tokenizer.java               # Tokenizer with validation
         ├── Token.java                   # Token representation
         ├── TokenType.java               # Token types enum
-        └── Solution.java                # Solution set operations
+        ├── Solution.java                # Solution set operations
+        ├── ASTNode.java                 # AST interface for verification
+        ├── VariableNode.java            # Variable AST node
+        ├── AndNode.java                 # AND operation AST node
+        ├── XorNode.java                 # XOR operation AST node
+        └── NotNode.java                 # NOT operation AST node
 ```
 
 ---
@@ -422,15 +470,15 @@ src/main/java/com/parser/logicexpander/
 
 | Expression | Description | Result |
 |------------|-------------|--------|
-| `{A}` | Single variable | `["A"]` |
-| `{A} AND {B}` | Simple AND | `["A and B"]` |
-| `{A} AND {B} AND {C}` | Multiple AND | `["A and B and C"]` |
-| `{A} XOR {B}` | Simple XOR | `["A", "B"]` |
+| `{A}` | Single variable | `["{A}"]` |
+| `{A} AND {B}` | Simple AND | `["{A} and {B}"]` |
+| `{A} AND {B} AND {C}` | Multiple AND | `["{A} and {B} and {C}"]` |
+| `{A} XOR {B}` | Simple XOR | `["{A}", "{B}"]` |
 | `{A} XOR {A}` | XOR with same (empty) | `[]` |
-| `NOT {A}` | Simple NOT | `["NOT A"]` |
-| `{A} XOR {B} XOR {C}` | Multiple XOR | `["A", "B", "C"]` |
-| `NOT {A} AND {B}` | NOT has precedence | `["NOT A and B"]` |
-| `({A} XOR {B}) AND {C}` | Parentheses override | `["A and C", "B and C"]` |
+| `NOT {A}` | Simple NOT | `["NOT {A}"]` |
+| `{A} XOR {B} XOR {C}` | Multiple XOR | `["{A}", "{B}", "{C}"]` |
+| `NOT {A} AND {B}` | NOT has precedence | `["NOT {A} and {B}"]` |
+| `({A} XOR {B}) AND {C}` | Parentheses override | `["{A} and {C}", "{B} and {C}"]` |
 
 ---
 
@@ -466,8 +514,8 @@ Questa applicazione prende espressioni logiche come:
 E le espande in tutte le combinazioni valide:
 
 ```
-pezzo1 and pezzo3
-pezzo1 and pezzo4
+{pezzo1} and {pezzo3}
+{pezzo1} and {pezzo4}
 ```
 
 ### Cos'è un Recursive Descent Parser?
@@ -782,7 +830,7 @@ java -jar target/logic-expander-1.0.0.jar
 
 Il server parte su `http://localhost:8080`
 
-#### Fare Richieste
+#### Endpoint Expand
 
 **Endpoint:** `POST http://localhost:8080/api/expand`
 
@@ -797,18 +845,59 @@ Il server parte su `http://localhost:8080`
 ```json
 {
   "solutions": [
-    "pezzo1 and pezzo3",
-    "pezzo1 and pezzo4"
+    "{pezzo1} and {pezzo3}",
+    "{pezzo1} and {pezzo4}"
   ]
+}
+```
+
+#### Endpoint Verify (Ottimizzato con AST)
+
+**Endpoint:** `POST http://localhost:8080/api/verify`
+
+L'endpoint verify utilizza un **algoritmo di verifica basato su AST** che verifica in modo efficiente se una soluzione è valida senza generare tutte le possibili soluzioni. Questo fornisce benefici significativi in termini di prestazioni per espressioni complesse.
+
+**Body della Richiesta:**
+```json
+{
+  "expression": "{pezzo1} AND {pezzo2} AND ({pezzo3} XOR {pezzo4})",
+  "verifySolution": "{pezzo1} AND {pezzo2} AND {pezzo3}"
+}
+```
+
+**Risposta (Soluzione Valida):**
+```json
+{
+  "isValid": true,
+  "solution": "{pezzo1} and {pezzo2} and {pezzo3}"
+}
+```
+
+**Risposta (Soluzione Non Valida):**
+```json
+{
+  "isValid": false,
+  "solution": "{pezzo5}"
 }
 ```
 
 #### Usare cURL
 
+**Expand:**
 ```bash
 curl -X POST http://localhost:8080/api/expand \
   -H "Content-Type: application/json" \
   -d '{"expression": "{pezzo1} AND ({pezzo3} XOR {pezzo4})"}'
+```
+
+**Verify:**
+```bash
+curl -X POST http://localhost:8080/api/verify \
+  -H "Content-Type: application/json" \
+  -d '{
+    "expression": "{pezzo1} AND {pezzo2} AND ({pezzo3} XOR {pezzo4})",
+    "verifySolution": "{pezzo1} AND {pezzo2} AND {pezzo3}"
+  }'
 ```
 
 #### Usare Swagger UI
@@ -846,18 +935,25 @@ I test cases coprono:
 src/main/java/com/parser/logicexpander/
 ├── LogicExpanderApplication.java    # Applicazione Spring Boot principale
 ├── controller/
-│   └── LogicController.java         # Endpoint API REST
+│   └── LogicController.java         # Endpoint API REST (expand & verify)
 ├── model/
-│   ├── ExpandRequest.java           # DTO Richiesta
-│   └── ExpandResponse.java          # DTO Risposta
+│   ├── ExpandRequest.java           # DTO Richiesta per expand
+│   ├── ExpandResponse.java          # DTO Risposta per expand
+│   ├── VerifyRequest.java           # DTO Richiesta per verify
+│   └── VerifyResponse.java          # DTO Risposta per verify
 └── service/
     ├── LogicService.java            # Livello di servizio
     └── parser/
-        ├── RecursiveDescentParser.java  # Parser principale
-        ├── Tokenizer.java               # Tokenizer
+        ├── RecursiveDescentParser.java  # Parser principale & costruttore AST
+        ├── Tokenizer.java               # Tokenizer con validazione
         ├── Token.java                   # Rappresentazione token
         ├── TokenType.java               # Enum tipi token
-        └── Solution.java                # Operazioni sugli insiemi
+        ├── Solution.java                # Operazioni sugli insiemi
+        ├── ASTNode.java                 # Interfaccia AST per verifica
+        ├── VariableNode.java            # Nodo AST variabile
+        ├── AndNode.java                 # Nodo AST operazione AND
+        ├── XorNode.java                 # Nodo AST operazione XOR
+        └── NotNode.java                 # Nodo AST operazione NOT
 ```
 
 ---
@@ -866,15 +962,15 @@ src/main/java/com/parser/logicexpander/
 
 | Espressione | Descrizione | Risultato |
 |-------------|-------------|-----------|
-| `{A}` | Variabile singola | `["A"]` |
-| `{A} AND {B}` | AND semplice | `["A and B"]` |
-| `{A} AND {B} AND {C}` | AND multipli | `["A and B and C"]` |
-| `{A} XOR {B}` | XOR semplice | `["A", "B"]` |
+| `{A}` | Variabile singola | `["{A}"]` |
+| `{A} AND {B}` | AND semplice | `["{A} and {B}"]` |
+| `{A} AND {B} AND {C}` | AND multipli | `["{A} and {B} and {C}"]` |
+| `{A} XOR {B}` | XOR semplice | `["{A}", "{B}"]` |
 | `{A} XOR {A}` | XOR con stessa variabile (vuoto) | `[]` |
-| `NOT {A}` | NOT semplice | `["NOT A"]` |
-| `{A} XOR {B} XOR {C}` | XOR multipli | `["A", "B", "C"]` |
-| `NOT {A} AND {B}` | NOT ha precedenza | `["NOT A and B"]` |
-| `({A} XOR {B}) AND {C}` | Parentesi sovrascrivono | `["A and C", "B and C"]` |
+| `NOT {A}` | NOT semplice | `["NOT {A}"]` |
+| `{A} XOR {B} XOR {C}` | XOR multipli | `["{A}", "{B}", "{C}"]` |
+| `NOT {A} AND {B}` | NOT ha precedenza | `["NOT {A} and {B}"]` |
+| `({A} XOR {B}) AND {C}` | Parentesi sovrascrivono | `["{A} and {C}", "{B} and {C}"]` |
 
 ---
 

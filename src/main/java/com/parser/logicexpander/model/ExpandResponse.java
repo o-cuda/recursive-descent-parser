@@ -12,7 +12,7 @@ public class ExpandResponse {
 
     @Schema(
         description = "List of expanded logical solutions",
-        example = "[\"pezzo1 and pezzo2 and pezzo3\", \"pezzo1 and pezzo2 and pezzo4\"]"
+        example = "[\"{pezzo1} and {pezzo2} and {pezzo3}\", \"{pezzo1} and {pezzo2} and {pezzo4}\"]"
     )
     private List<String> solutions;
 

@@ -39,11 +39,31 @@ public class RecursiveDescentParser {
     }
 
     /**
+     * Parse the token list and return an AST for efficient verification.
+     * This builds a tree structure that can check candidate solutions without
+     * generating all possible solutions.
+     */
+    public ASTNode parseAST() {
+        log.info("Starting AST parse for verification");
+        ASTNode result = parseASTExpression();
+        log.info("AST parse complete. Tree can verify {} solutions", result.size());
+        return result;
+    }
+
+    /**
      * Parse an expression (entry point)
      * expression ::= xorExpression
      */
     private Solution parseExpression() {
         return parseXorExpression();
+    }
+
+    /**
+     * Parse an expression into AST (entry point for AST parsing)
+     * expression ::= xorExpression
+     */
+    private ASTNode parseASTExpression() {
+        return parseASTXorExpression();
     }
 
     /**
@@ -101,6 +121,87 @@ public class RecursiveDescentParser {
         }
 
         return parsePrimaryExpression();
+    }
+
+    /**
+     * Parse AST for XOR expressions (lowest precedence)
+     * xorExpression ::= andExpression (XOR andExpression)*
+     */
+    private ASTNode parseASTXorExpression() {
+        log.debug("Parsing AST XOR expression");
+        ASTNode left = parseASTAndExpression();
+
+        while (match(TokenType.XOR)) {
+            log.debug("Found XOR operator in AST");
+            advance(); // Consume XOR
+            ASTNode right = parseASTAndExpression();
+            left = new XorNode(left, right);
+        }
+
+        return left;
+    }
+
+    /**
+     * Parse AST for AND expressions (medium precedence)
+     * andExpression ::= notExpression (AND notExpression)*
+     */
+    private ASTNode parseASTAndExpression() {
+        log.debug("Parsing AST AND expression");
+        ASTNode left = parseASTNotExpression();
+
+        while (match(TokenType.AND)) {
+            log.debug("Found AND operator in AST");
+            advance(); // Consume AND
+            ASTNode right = parseASTNotExpression();
+            left = new AndNode(left, right);
+        }
+
+        return left;
+    }
+
+    /**
+     * Parse AST for NOT expressions (highest precedence)
+     * notExpression ::= NOT notExpression | primaryExpression
+     */
+    private ASTNode parseASTNotExpression() {
+        log.debug("Parsing AST NOT expression");
+
+        if (match(TokenType.NOT)) {
+            log.debug("Found NOT operator in AST");
+            advance(); // Consume NOT
+            ASTNode operand = parseASTNotExpression();
+            return new NotNode(operand);
+        }
+
+        return parseASTPrimaryExpression();
+    }
+
+    /**
+     * Parse AST for primary expressions (variables and parenthesized expressions)
+     * primaryExpression ::= VARIABLE | LEFT_PAREN expression RIGHT_PAREN
+     */
+    private ASTNode parseASTPrimaryExpression() {
+        log.debug("Parsing AST primary expression");
+
+        if (match(TokenType.VARIABLE)) {
+            Token varToken = advance();
+            log.debug("Found variable in AST: {}", varToken.getValue());
+            return new VariableNode(varToken.getValue());
+        }
+
+        if (match(TokenType.LEFT_PAREN)) {
+            log.debug("Found left parenthesis in AST, parsing nested expression");
+            advance(); // Consume '('
+            ASTNode expression = parseASTExpression();
+            consume(TokenType.RIGHT_PAREN, "Expected ')' after expression");
+            log.debug("Completed parsing parenthesized AST expression");
+            return expression;
+        }
+
+        Token currentToken = peek();
+        throw new ParseException(
+            "Expected variable or '(', found: " + (currentToken != null ? currentToken.getType() : "EOF")
+        );
     }
 
     /**

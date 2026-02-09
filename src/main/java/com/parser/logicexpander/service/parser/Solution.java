@@ -122,4 +122,20 @@ public class Solution {
     public boolean isEmpty() {
         return solutions.isEmpty();
     }
+
+    /**
+     * Check if the solution set contains a specific solution string
+     * O(1) average time complexity due to HashSet
+     */
+    public boolean contains(String solution) {
+        return solutions.contains(solution);
+    }
+
+    /**
+     * Check if any solution from another solution set is contained in this set
+     * Returns true if there's any overlap
+     */
+    public boolean containsAny(Solution other) {
+        return solutions.stream().anyMatch(other.solutions::contains);
+    }
 }
